@@ -581,7 +581,7 @@ describe('HTTP APIs', function () {
       server.put('/put-resource-1.acl')
         .send(putRequestBody)
         .set('content-type', 'text/plain')
-        .expect(415, done)
+        .expect(415, /Content type must be text\/turtle/, done)
     })
     it('should reject create .acl resource, if body is not valid turtle', function (done) {
       server.put('/put-resource-1.acl')
@@ -593,13 +593,25 @@ describe('HTTP APIs', function () {
       server.put('/.meta')
         .send(putRequestBody)
         .set('content-type', 'text/plain')
-        .expect(415, done)
+        .expect(415, /Content type must be text\/turtle/, done)
     })
     it('should reject create .meta resource, if body is not valid turtle', function (done) {
       server.put('/.meta')
         .send(JSON.stringify({}))
         .set('content-type', 'text/turtle')
         .expect(400, done)
+    })
+    it('should create .acl resource, if contentType is text/turtle with parameters', function (done) {
+      server.put('/foo/put-resource-1.acl')
+        .send(putRequestBody)
+        .set('content-type', 'text/turtle; charset=utf-8')
+        .expect(201, done)
+    })
+    it('should create .meta resource, if contentType is text/turtle with parameters', function (done) {
+      server.put('/foo/.meta')
+        .send(putRequestBody)
+        .set('content-type', 'text/turtle; charset=utf-8')
+        .expect(201, done)
     })
     it('should create directories if they do not exist', function (done) {
       server.put('/foo/bar/baz.ttl')
