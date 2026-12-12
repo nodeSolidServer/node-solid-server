@@ -581,7 +581,7 @@ describe('HTTP APIs', function () {
       server.put('/put-resource-1.acl')
         .send(putRequestBody)
         .set('content-type', 'text/plain')
-        .expect(415, done)
+        .expect(415, /Content type must be text\/turtle/, done)
     })
     it('should reject create .acl resource, if body is not valid turtle', function (done) {
       server.put('/put-resource-1.acl')
@@ -593,7 +593,7 @@ describe('HTTP APIs', function () {
       server.put('/.meta')
         .send(putRequestBody)
         .set('content-type', 'text/plain')
-        .expect(415, done)
+        .expect(415, /Content type must be text\/turtle/, done)
     })
     it('should reject create .meta resource, if body is not valid turtle', function (done) {
       server.put('/.meta')
