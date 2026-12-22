@@ -106,6 +106,24 @@ accidentally commit your certificates to `solid` while you're developing.
 If you would like to get rid of the browser warnings, import your fullchain.pem certificate into your 'Trusted Root Certificate' store.
 
 ### Running Solid behind a reverse proxy (such as NGINX)
+In `config.json`, set `port` to the port that `solid-server` listens on and
+`serverUri` to the public URL that clients use.
+
+For example, if the proxy accepts HTTPS requests on port 443 at
+`https://example.com` and forwards them to `solid-server` on port 5001,
+use these settings in your existing `config.json`:
+
+```json
+{
+  "port": 5001,
+  "serverUri": "https://example.com"
+}
+```
+
+Leave the internal port `5001` out of `serverUri`. If clients connect to the
+proxy on a non-default HTTPS port such as 8443, set `serverUri` to
+`https://example.com:8443` and keep `port` at `5001`.
+
 See [Running Solid behind a reverse proxy](https://github.com/solid/node-solid-server/wiki/Running-Solid-behind-a-reverse-proxy).
 
 ### Run multi-user server (intermediate)
