@@ -126,6 +126,15 @@ jobs:
         with:
           tagRegex: "v?(?<version>.*)"
 
+      # Log in before anything is pulled: make lint and make test pull images,
+      # and make test builds docker-image/src (FROM node:22-alpine); anonymously
+      # the runner's shared IP is rate limited by Docker Hub (429)
+      - name: Login to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Lint dockerfile
         working-directory: docker-image
         run: pwd && ls -lah && make lint
@@ -135,26 +144,20 @@ jobs:
         run: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version }} make test
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v1
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v1
+        uses: docker/setup-buildx-action@v3
 
       - name: Docker meta
         id: meta
-        uses: docker/metadata-action@v3
+        uses: docker/metadata-action@v5
         with:
           images: nodesolidserver/node-solid-server
 
-      - name: Login to DockerHub
-        uses: docker/login-action@v1
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Build and push
         id: docker_build
-        uses: docker/build-push-action@v2
+        uses: docker/build-push-action@v6
         with:
           context: ./docker-image/src
           build-args: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version }}
