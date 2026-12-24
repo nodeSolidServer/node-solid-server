@@ -67,6 +67,10 @@ jobs:
         path: |
           .
           !node_modules
+        # Without this the upload drops every hidden file, so the published
+        # package loses `default-templates/*/.acl` (and `.well-known/.acl`),
+        # and `solid start` fails with ENOENT on `server/.acl`.
+        include-hidden-files: true
         retention-days: 1
 
   # The pipeline automate publication to npm, so that the docker build gets the correct version
@@ -78,6 +82,8 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: build
+      - name: Check the artifact kept hidden files
+        run: test -f default-templates/server/.acl
       - uses: actions/setup-node@v6
         with:
           node-version: 22.x
@@ -100,6 +106,8 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: build
+      - name: Check the artifact kept hidden files
+        run: test -f default-templates/server/.acl
       - uses: actions/setup-node@v6
         with:
           node-version: 20.x
