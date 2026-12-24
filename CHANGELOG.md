@@ -1,4 +1,18 @@
 # History
+## 6.1.0
+- ETag support (#1370): `GET` and `HEAD` answer with a strong `ETag` and a
+  `Last-Modified`, `If-None-Match` and `If-Modified-Since` give a `304`, and
+  `If-Match` / `If-Unmodified-Since` on `PUT`, `PATCH` and `DELETE` are
+  enforced with a `412`
+- Request bodies that are read into memory (PATCH, and PUT of auxiliary
+  resources such as `.acl` and `.meta`) are limited to 1mb; a larger body is
+  answered with `413`. Use `--max-request-body` (`2mb`, `100kb`, ...) to
+  change the limit
+- The docker image runs on Node 22
+- The published npm package holds its hidden files again: 6.0.0 shipped
+  without `default-templates/**/.acl`, so `solid start` stopped with
+  `ENOENT ... default-templates/server/.acl`
+
 ## 6.0.0
 - CommonJs to ESM (.mjs)
 - support for mashlib >= 2.0.0
