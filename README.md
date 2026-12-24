@@ -201,6 +201,7 @@ $ solid start --help
     --config-path [value]
     --config-file [value]
     --db-path [value]
+    --max-request-body [value]    Largest request body accepted, in bytes or with a size suffix (default: '1mb')
     --auth [value]                Pick an authentication strategy for WebID: `tls` or `oidc`
     --owner [value]               Set the owner of the storage (overwrites the root ACL file)
     --ssl-key [value]             Path to the SSL private key in PEM format
