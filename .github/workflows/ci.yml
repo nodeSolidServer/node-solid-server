@@ -121,9 +121,18 @@ jobs:
 
   # This job will only dockerize solid-server@latest / solid-server@<tag-name> from npmjs.com!
   docker-hub:
-    needs: build
+    needs: [build, npm-publish-build, npm-publish-latest]
     name: Publish to docker hub
-    if: github.event_name != 'pull_request'
+    # The image installs solid-server from npmjs.com, so wait for the publish:
+    # run straight after `build` and the image still holds whatever `latest`
+    # was before, which is how a release got tested against the 6.0.0 that
+    # could not start. `npm-publish-latest` only exists on main, and a skipped
+    # need skips this job, hence `always()` with the results spelled out.
+    if: |
+      always() && github.event_name != 'pull_request' && (
+        (github.ref == 'refs/heads/main' && needs.npm-publish-latest.result == 'success') ||
+        (github.ref != 'refs/heads/main' && needs.npm-publish-build.result == 'success')
+      )
     runs-on: ubuntu-latest
     steps:
 
