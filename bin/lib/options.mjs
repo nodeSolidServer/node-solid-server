@@ -63,6 +63,11 @@ const options = [
     prompt: true
   },
   {
+    name: 'max-request-body',
+    help: "Largest request body accepted, in bytes or with a size suffix (default: '1mb')",
+    default: '1mb'
+  },
+  {
     name: 'auth',
     help: 'Pick an authentication strategy for WebID: `tls` or `oidc`',
     question: 'Select authentication strategy',
