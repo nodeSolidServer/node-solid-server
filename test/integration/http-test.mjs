@@ -1091,6 +1091,17 @@ describe('HTTP APIs', function () {
         })
       })
 
+      it('preserves a slug whose extension matches the content type in a different case', async () => {
+        const response = await server.post('/post-tests/')
+          .set('slug', 'Report.TtL')
+          .set('content-type', 'text/turtle; charset=utf-8')
+          .send(postRequest1Body)
+          .expect(201)
+
+        expect(response.headers.location).to.equal('/post-tests/Report.TtL')
+        await server.get(response.headers.location).expect(200).expect('Content-Type', /text\/turtle/)
+      })
+
       describe('a new text/html document posted without slug', () => {
         let response
         before(() =>
