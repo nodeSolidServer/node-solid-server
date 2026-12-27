@@ -1,4 +1,17 @@
 # History
+## 6.2.0
+Security fixes, reported by Liam Giannini (@Liam-G, webcracy.ch) and by Qedix
+(qedix.qohere.ai):
+
+- HTTP `COPY` is removed. The method fetched the URL named in its `Source:`
+  header and wrote the response into the target resource, with TLS
+  verification turned off, no check of which address it reached and no size
+  limit; any user with Write on a resource could therefore read services on
+  the loopback interface, the private network or a cloud metadata endpoint
+  through the server. `COPY` is in no specification, and nothing in the
+  server, its documentation or its tests used it; a client that wants a
+  resource from elsewhere in a pod can `PUT` its content.
+
 ## 6.1.0
 - ETag support (#1370): `GET` and `HEAD` answer with a strong `ETag` and a
   `Last-Modified`, `If-None-Match` and `If-Modified-Since` give a `304`, and
