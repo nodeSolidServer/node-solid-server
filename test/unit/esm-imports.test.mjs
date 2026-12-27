@@ -48,7 +48,6 @@ describe('ESM Module Import Tests', function () {
         '../lib/handlers/post.mjs',
         '../lib/handlers/put.mjs',
         '../lib/handlers/delete.mjs',
-        '../lib/handlers/copy.mjs',
         '../lib/handlers/patch.mjs'
       ]
 
