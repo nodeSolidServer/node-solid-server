@@ -4,6 +4,8 @@ import sinon from 'sinon'
 import dirtyChai from 'dirty-chai'
 import sinonChai from 'sinon-chai'
 import HttpMocks from 'node-mocks-http'
+import os from 'os'
+import path from 'path'
 
 // const require = createRequire(import.meta.url)
 // const DeleteAccountConfirmRequest = require('../../lib/requests/delete-account-confirm-request')
@@ -156,6 +158,40 @@ describe('DeleteAccountConfirmRequest', () => {
           expect(DeleteAccountConfirmRequest.prototype.error)
             .to.have.been.called()
         })
+    })
+
+    it('should consume the token once the account is deleted', () => {
+      const webId = 'https://alice.example.com/#me'
+      const token = '12345'
+      const user = { webId, username: 'alice' }
+      const userStore = { deleteUser: sinon.stub().resolves() }
+      const accountManager = {
+        validateDeleteToken: sinon.stub().resolves({ webId }),
+        userAccountFrom: sinon.stub().returns(user),
+        accountDirFor: sinon.stub().returns(path.join(os.tmpdir(), 'nss-test-no-such-account')),
+        consumeDeleteToken: sinon.stub()
+      }
+      const res = HttpMocks.createResponse()
+      sinon.spy(res, 'render')
+      const request = new DeleteAccountConfirmRequest({ accountManager, userStore, response: res, token })
+
+      return DeleteAccountConfirmRequest.handlePost(request)
+        .then(() => {
+          expect(userStore.deleteUser).to.have.been.calledWith(user)
+          expect(accountManager.consumeDeleteToken).to.have.been.calledWith(token)
+          expect(res.render).to.have.been.calledWith('account/account-deleted')
+        })
+    })
+  })
+
+  describe('consumeToken()', () => {
+    it('should not consume a token that is not there', () => {
+      const accountManager = { consumeDeleteToken: sinon.stub() }
+      const request = new DeleteAccountConfirmRequest({ accountManager, token: null })
+
+      request.consumeToken()
+
+      expect(accountManager.consumeDeleteToken).to.not.have.been.called()
     })
   })
 

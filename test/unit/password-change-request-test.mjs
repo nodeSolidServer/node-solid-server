@@ -174,6 +174,43 @@ describe('PasswordChangeRequest', () => {
             .to.have.been.called()
         })
     })
+
+    it('should consume the token once the password is changed', () => {
+      const webId = 'https://alice.example.com/#me'
+      const token = '12345'
+      const user = { webId, id: webId }
+      const userStore = {
+        findUser: sinon.stub().resolves(user),
+        updatePassword: sinon.stub().resolves()
+      }
+      const accountManager = {
+        validateResetToken: sinon.stub().resolves({ webId }),
+        userAccountFrom: sinon.stub().returns(user),
+        consumeResetToken: sinon.stub()
+      }
+      const res = HttpMocks.createResponse()
+      sinon.spy(res, 'render')
+      const request = new PasswordChangeRequest({
+        accountManager, userStore, response: res, token, newPassword: 'swordfish'
+      })
+
+      return PasswordChangeRequest.handlePost(request)
+        .then(() => {
+          expect(accountManager.consumeResetToken).to.have.been.calledWith(token)
+          expect(res.render).to.have.been.calledWith('auth/password-changed')
+        })
+    })
+  })
+
+  describe('consumeToken()', () => {
+    it('should not consume a token that is not there', () => {
+      const accountManager = { consumeResetToken: sinon.stub() }
+      const request = new PasswordChangeRequest({ accountManager, token: null })
+
+      request.consumeToken()
+
+      expect(accountManager.consumeResetToken).to.not.have.been.called()
+    })
   })
 
   describe('validateToken()', () => {
