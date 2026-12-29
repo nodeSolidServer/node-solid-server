@@ -8,7 +8,9 @@ const {
   stripLineEndings,
   debrack,
   fullUrlForReq,
-  getContentType
+  getContentType,
+  isLocalUrl,
+  isReservedAddress
 } = utils
 
 describe('Utility functions', function () {
@@ -107,6 +109,48 @@ describe('Utility functions', function () {
       it('should get a content type without its charset', () => {
         assert.equal(getContentType(new Headers({ 'content-type': 'text/html; charset=us-ascii' })), 'text/html')
       })
+    })
+  })
+
+  describe('isLocalUrl()', () => {
+    it('should accept a URL of the server itself', () => {
+      assert.isTrue(isLocalUrl('https://example.com/group.ttl', 'https://example.com'))
+    })
+
+    it('should accept a URL of a pod hosted as a subdomain', () => {
+      assert.isTrue(isLocalUrl('https://tim.localhost:8443/group.ttl', 'https://localhost:8443'))
+    })
+
+    it('should refuse a host name that merely contains the server host name', () => {
+      assert.isFalse(isLocalUrl('https://evil-localhost:8443/group.ttl', 'https://localhost:8443'))
+      assert.isFalse(isLocalUrl('https://notexample.com/group.ttl', 'https://example.com'))
+    })
+
+    it('should refuse a URL whose authority does not parse', () => {
+      assert.isFalse(isLocalUrl('https://localhost:8443.evil.example/group.ttl', 'https://localhost:8443'))
+    })
+
+    it('should refuse another port', () => {
+      assert.isFalse(isLocalUrl('https://tim.localhost:7777/group.ttl', 'https://localhost:8443'))
+    })
+  })
+
+  describe('isReservedAddress()', () => {
+    it('should accept loopback, private and link-local addresses', () => {
+      assert.isTrue(isReservedAddress('127.0.0.1'))
+      assert.isTrue(isReservedAddress('::1'))
+      assert.isTrue(isReservedAddress('0.0.0.0'))
+      assert.isTrue(isReservedAddress('10.1.2.3'))
+      assert.isTrue(isReservedAddress('172.16.0.1'))
+      assert.isTrue(isReservedAddress('192.168.1.1'))
+      assert.isTrue(isReservedAddress('169.254.169.254'))
+      assert.isTrue(isReservedAddress('fe80::1'))
+      assert.isTrue(isReservedAddress('::ffff:127.0.0.1'))
+    })
+
+    it('should refuse public addresses', () => {
+      assert.isFalse(isReservedAddress('8.8.8.8'))
+      assert.isFalse(isReservedAddress('2606:4700:4700::1111'))
     })
   })
 })

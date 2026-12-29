@@ -11,6 +11,29 @@ Security fixes, reported by Liam Giannini (@Liam-G, webcracy.ch) and by Qedix
   through the server. `COPY` is in no specification, and nothing in the
   server, its documentation or its tests used it; a client that wants a
   resource from elsewhere in a pod can `PUT` its content.
+- A password reset link and an account deletion link work once. The token
+  behind each stayed good for the whole 20 minutes it lives, so a link
+  found again, in a mailbox, a browser history or a shared screen, could
+  set a new password or delete the account a second time. The token is
+  removed once the password is changed, or the account deleted.
+- An ACL names its groups with `acl:agentGroup`, and the server fetches
+  each of those documents to learn their members. It told a document of
+  its own server from another by asking whether the host name contains
+  its host name, so `evil-localhost` passed for `localhost`, and it
+  fetched everything else with no check at all, so a pod owner could
+  write an ACL that made the server request `http://127.0.0.1:port/...`
+  or a link-local address. A group document is now only fetched over http
+  or https, from a public address, and without following a redirect.
+  Groups on the server itself keep working, including groups that are not
+  publicly readable; a group on another server has to be public, as
+  before.
+- The CORS proxy (`--cors-proxy`) resolved a host name, refused reserved
+  addresses, and then let its proxy library resolve the name again, so a
+  host name whose answer changes could lead it to a private address. It
+  also followed redirects to URLs that were never checked, and echoed the
+  requested `uri` back into an HTML error page. It now proxies http and
+  https only, hands the redirect to the client, connects to the address
+  it checked, and answers errors as plain text.
 
 ## 6.1.0
 - ETag support (#1370): `GET` and `HEAD` answer with a strong `ETag` and a

@@ -463,6 +463,32 @@ describe('AccountManager', () => {
     })
   })
 
+  describe('consumeDeleteToken()', () => {
+    it('should make the delete token unusable', () => {
+      const tokenService = new TokenService()
+      const accountManager = AccountManager.from({ host, tokenService })
+      const token = accountManager.generateDeleteToken({ webId: 'https://alice.example.com/#me' })
+
+      accountManager.consumeDeleteToken(token)
+
+      expect(() => accountManager.validateDeleteToken(token))
+        .to.throw('Invalid or expired delete account token')
+    })
+  })
+
+  describe('consumeResetToken()', () => {
+    it('should make the reset token unusable', () => {
+      const tokenService = new TokenService()
+      const accountManager = AccountManager.from({ host, tokenService })
+      const token = accountManager.generateResetToken({ webId: 'https://alice.example.com/#me' })
+
+      accountManager.consumeResetToken(token)
+
+      expect(() => accountManager.validateResetToken(token))
+        .to.throw('Invalid or expired reset token')
+    })
+  })
+
   describe('sendPasswordResetEmail()', () => {
     it('should compose and send a password reset email', () => {
       const resetToken = '1234'
