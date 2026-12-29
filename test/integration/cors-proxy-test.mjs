@@ -87,6 +87,22 @@ describe('CORS Proxy', () => {
       .end(done)
   })
 
+  it('should return 400 for a uri that is not http or https', (done) => {
+    server.get('/proxy?uri=ftp://example.org/')
+      .expect('Invalid URL passed: ftp://example.org/')
+      .expect(400)
+      .end(done)
+  })
+
+  it('should not follow a redirect', (done) => {
+    nock('https://example.org')
+      .get('/redirect')
+      .reply(302, '', { location: 'http://127.0.0.1/' })
+    server.get('/proxy?uri=https://example.org/redirect')
+      .expect(302)
+      .end(done)
+  })
+
   it('should return the same headers of proxied request', (done) => {
     nock('https://example.org')
       .get('/')
