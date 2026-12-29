@@ -30,12 +30,12 @@ jobs:
     - if: github.event_name != 'pull_request'
       run: echo "REPO_NAME=${GITHUB_REPOSITORY}" >> $GITHUB_ENV
 
-    # extract branch name
+    # extract branch name (the tag name on a tag push, not the whole ref)
     - if: github.event_name == 'pull_request'
       run: echo "BRANCH_NAME=${GITHUB_HEAD_REF}" >> $GITHUB_ENV
 
     - if: github.event_name != 'pull_request'
-      run: echo "BRANCH_NAME=${GITHUB_REF#refs/heads/}" >> $GITHUB_ENV
+      run: echo "BRANCH_NAME=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
 
     # print repository name
     - name: Get repository name
@@ -77,6 +77,10 @@ jobs:
   npm-publish-build:
     needs: [build]
     name: Publish to npm  
+    # A tag is pushed on the merge commit that main already published as
+    # `<version>-<sha>`; npm refuses the same version twice, and the docker
+    # job that needs this one would be skipped.
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v6
@@ -128,10 +132,12 @@ jobs:
     # was before, which is how a release got tested against the 6.0.0 that
     # could not start. `npm-publish-latest` only exists on main, and a skipped
     # need skips this job, hence `always()` with the results spelled out.
+    # On a tag this run publishes nothing to npm (the merge to main did), so
+    # it only needs `build` and the step below that waits for the version.
     if: |
       always() && github.event_name != 'pull_request' && (
         (github.ref == 'refs/heads/main' && needs.npm-publish-latest.result == 'success') ||
-        (github.ref != 'refs/heads/main' && needs.npm-publish-build.result == 'success')
+        (github.ref != 'refs/heads/main' && needs.build.result == 'success')
       )
     runs-on: ubuntu-latest
     steps:
@@ -156,9 +162,26 @@ jobs:
         working-directory: docker-image
         run: pwd && ls -lah && make lint
 
+      # Nothing publishes the version on a tag: the merge to main did, in its
+      # own run, which is finished or not depending on timing. The image is
+      # built from npmjs.com below, so wait until the version is there.
+      - name: Wait for the version on npm
+        if: github.ref_type == 'tag'
+        run: |
+          version=${{ steps.tagName.outputs.version }}
+          for attempt in $(seq 1 30); do
+            if npm view "solid-server@${version}" version; then
+              exit 0
+            fi
+            echo "solid-server@${version} is not on npm yet, waiting 10s"
+            sleep 10
+          done
+          echo "solid-server@${version} is not on npm" >&2
+          exit 1
+
       - name: Run tests
         working-directory: docker-image
-        run: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version }} make test
+        run: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version || 'latest' }} make test
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -177,7 +200,10 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./docker-image/src
-          build-args: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version }}
+          # An empty build-arg overrides the Dockerfile's `latest` default and
+          # leaves `npm install -g solid-server@`, which npm reads as `latest`
+          # only by accident; say so.
+          build-args: SOLID_SERVER_VERSION=${{ steps.tagName.outputs.version || 'latest' }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
